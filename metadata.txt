@@ -1,0 +1,50 @@
+# This file contains metadata for your plugin.
+
+# This file should be included when you package your plugin.# Mandatory items:
+
+[general]
+name=Pointcloud Analyzer
+qgisMinimumVersion=3.34
+description=Detektion von Bahnobjekten in LAS/LAZ-Punktwolken mit 3D-Viewer, Export- und Trainingsdaten-Workflows
+version=0.2
+author=Jonas Schmidt
+email=schmidtjonas3@t-online.de
+
+about=Erkennt Bahnobjekte (Masten, Schienen, Gleismagnete, Schaltschraenke, Zieltafeln, Linien- und Flaechenstrukturen) geometrisch und per ONNX-Modell in LAS/LAZ-Punktwolken, zeigt sie in einem interaktiven 3D-Viewer und bietet Export-Workflows fuer JSON/CSV/IFC/XYZ sowie Bild- und Trainingsdaten (YOLO/COCO). Benoetigte Python-Pakete im QGIS-Python: numpy, laspy[lazrs], pyqtgraph, PyOpenGL; optional: onnxruntime (ONNX-Detektoren), scipy, matplotlib (Projektionsansichten), Pillow (Bildexporte), ifcopenshell (IFC). Das beiliegende Installationsskript (dist/install_pointcloud_analyzer.ps1) installiert die Pakete automatisch.
+
+tracker=https://github.com/Jonas3011/meta_test/issues
+repository=https://github.com/Jonas3011/meta_test
+# End of mandatory metadata
+
+# Recommended items:
+
+hasProcessingProvider=yes
+changelog=0.2
+    - Processing-Toolbox in 6 Workflow-Gruppen reorganisiert
+    - Detektoren: Masten (Voxel-CNN), Zieltafeln (CNN + Modellkoerper-Fit mit Pruef-Ampel), Schienen, Gleismagnete, Schaltschraenke
+    - ONNX-Modelle werden mit dem Plugin gebuendelt und als Default gesetzt
+    0.1
+    - Erste Version: Column Detection, 3D-Viewer, Export-Workflows
+
+# Tags are comma separated with spaces allowed
+tags=python,pointcloud,las,laz,lidar,railway,detection,3d
+
+homepage=https://github.com/Jonas3011/meta_test
+category=Plugins
+icon=icon.png
+# experimental flag
+experimental=False
+
+# deprecated flag (applies to the whole plugin, not just a single version)
+deprecated=False
+
+# Since QGIS 3.8, a comma separated list of plugins to be installed
+# (or upgraded) can be specified.
+# Check the documentation for more information.
+# plugin_dependencies=
+
+Category of the plugin: Raster, Vector, Database or Web
+# category=
+
+# If the plugin can run on QGIS Server.
+server=False
