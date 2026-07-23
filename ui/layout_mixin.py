@@ -197,6 +197,26 @@ class UiLayoutMixin:
                 return index
         return -1
 
+    # ------------------------------------------------------------------
+    # 3D viewport area
+    #
+    # CHANGED: The GL viewer (PointcloudViewer, which wraps pyqtgraph's
+    # GLViewWidget -- a native QOpenGLWidget) used to live nested three
+    # levels deep inside this dock's own splitter, surrounded by many
+    # "alien" (non-native) sibling widgets (tree view, buttons, scroll
+    # area). That combination reliably crashed deep inside Qt's own
+    # widget-compositing code (QWidgetPrivate::drawWidget /
+    # paintSiblingsRecursive / setSystemClip) -- a known Qt fragility
+    # when a native widget's siblings get force-promoted to native too.
+    #
+    # Fix: the GL viewer now lives in its own separate, independent
+    # top-level window (no parent), so it has no problematic siblings
+    # at all. The dock keeps its status label, mode buttons, and a
+    # button to (re)open/focus the viewer window. All existing
+    # rendering/interaction code on self.viewer is untouched --  only
+    # *where* it's parented has changed.
+    # ------------------------------------------------------------------
+
     def _install_viewport_area(self):
         viewport_layout = QtWidgets.QVBoxLayout(self.viewportContainer)
         viewport_layout.setContentsMargins(0, 0, 0, 0)
@@ -222,13 +242,55 @@ class UiLayoutMixin:
         mode_layout.addStretch()
         viewport_layout.addWidget(mode_widget)
 
-        self._viewport_splitter = QtWidgets.QSplitter(Qt.Horizontal, self.viewportContainer)
-        viewport_layout.addWidget(self._viewport_splitter, 1)
+        # --- 3D viewer: separate top-level window, not embedded here ---
+        self._viewer_window = QtWidgets.QWidget(None)
+        self._viewer_window.setWindowTitle('Pointcloud Analyzer – 3D-Viewer')
+        self._viewer_window.resize(1000, 750)
 
-        viewer_host = QtWidgets.QWidget(self._viewport_splitter)
-        viewer_layout = QtWidgets.QVBoxLayout(viewer_host)
-        viewer_layout.setContentsMargins(0, 0, 0, 0)
-        self.viewer = PointcloudViewer(viewer_host)
-        viewer_layout.addWidget(self.viewer)
-        self._viewport_splitter.addWidget(viewer_host)
-        self._viewport_splitter.setStretchFactor(0, 1)
+        viewer_window_layout = QtWidgets.QVBoxLayout(self._viewer_window)
+        viewer_window_layout.setContentsMargins(0, 0, 0, 0)
+
+        self.viewer = PointcloudViewer(self._viewer_window)
+        viewer_window_layout.addWidget(self.viewer)
+
+        # Closing the viewer window (the user's [X]) just hides it --
+        # it keeps living, along with all its loaded overlays/state,
+        # so reopening it doesn't require reloading anything.
+        self._viewer_window.closeEvent = self._viewer_window_close_event
+
+        self._btnShowViewerWindow = QtWidgets.QPushButton('3D-Viewer öffnen / in den Vordergrund holen')
+        self._btnShowViewerWindow.setToolTip(
+            'Öffnet das separate 3D-Viewer-Fenster oder holt es in den Vordergrund, '
+            'falls es bereits offen ist.'
+        )
+        self._btnShowViewerWindow.clicked.connect(self.show_viewer_window)
+        viewport_layout.addWidget(self._btnShowViewerWindow)
+        viewport_layout.addStretch(1)
+
+    def show_viewer_window(self):
+        """Show (or bring to front) the separate 3D-viewer window."""
+        if self._viewer_window.isMinimized():
+            self._viewer_window.showNormal()
+        self._viewer_window.show()
+        self._viewer_window.raise_()
+        self._viewer_window.activateWindow()
+
+    def _viewer_window_close_event(self, event):
+        # Ignore the native close request and just hide instead, so the
+        # window (and everything the viewer has loaded) survives being
+        # closed by the user and can be reopened via the dock's button.
+        event.ignore()
+        self._viewer_window.hide()
+
+    def _destroy_viewer_window(self):
+        """Actually tear down the viewer window (called on plugin unload)."""
+        if getattr(self, '_viewer_window', None) is None:
+            return
+        # Detach the overridden closeEvent so a real close() during
+        # teardown isn't itself intercepted and turned into a hide().
+        self._viewer_window.closeEvent = QtWidgets.QWidget.closeEvent.__get__(
+            self._viewer_window, QtWidgets.QWidget
+        )
+        self._viewer_window.close()
+        self._viewer_window.deleteLater()
+        self._viewer_window = None

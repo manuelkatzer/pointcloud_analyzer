@@ -140,6 +140,10 @@ class PointcloudDockWidget(UiLayoutMixin, DetectionLayerMixin, BoxEditingMixin, 
         self._scene_controller.sync_scope_from_canvas(force=True)
         self._set_viewer_click_mode('select')
 
+        # CHANGED: show the separate 3D-viewer window the first time the
+        # dock is created, next to wherever the dock itself ends up.
+        self.show_viewer_window()
+
     # ------------------------------------------------------------------
     # Layer list management
     # ------------------------------------------------------------------
@@ -551,6 +555,9 @@ class PointcloudDockWidget(UiLayoutMixin, DetectionLayerMixin, BoxEditingMixin, 
 
         self._scene_controller.set_checked_layer_ids(pointcloud_ids)
         self._scene_controller.reload(force_scope_refresh=True)
+        # CHANGED: make sure the viewer window is visible whenever the
+        # user actually asks to display something in it.
+        self.show_viewer_window()
 
     def _display_detection_layers_only(self, fit_camera=True):
         detection_ids = self._get_checked_layer_ids('detection')
@@ -1030,6 +1037,11 @@ class PointcloudDockWidget(UiLayoutMixin, DetectionLayerMixin, BoxEditingMixin, 
 
         self.viewer.clear()
 
+        # CHANGED: actually tear down the separate viewer window on
+        # plugin unload -- shutdown() means we're really done, not just
+        # hiding the dock, so we destroy it rather than hide it.
+        self._destroy_viewer_window()
+
     def closeEvent(self, event):
         try:
             self._commit_edit_session()
@@ -1038,11 +1050,12 @@ class PointcloudDockWidget(UiLayoutMixin, DetectionLayerMixin, BoxEditingMixin, 
 
         self._close_open_attribute_dialogs()
         self.hide()
+
+        # CHANGED: closing the dock (not unloading the plugin) just
+        # hides the viewer window too, keeping its state intact so it
+        # reappears correctly if the dock is reopened.
+        if getattr(self, '_viewer_window', None) is not None:
+            self._viewer_window.hide()
+
         self.closingPlugin.emit()
         event.ignore()
-
-
-
-
-
-
